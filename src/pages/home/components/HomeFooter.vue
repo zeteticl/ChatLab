@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getChatlabSiteLocalePath, getChatlabSiteLangQuery } from '@/utils/chatlabSiteLocale'
 
 const emit = defineEmits<{
   openChangelog: []
@@ -9,17 +8,6 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
-
-// 配置 URL 根据语言动态获取
-const CONFIG_BASE_URL = 'https://chatlab.fun'
-const configUrl = computed(() => {
-  const localePath = getChatlabSiteLocalePath(locale.value)
-  const langPath = localePath ? `/${localePath}` : ''
-  return `${CONFIG_BASE_URL}${langPath}/config.json`
-})
-
-// 存储 key 也根据语言区分
-const storageKey = computed(() => `chatlab_app_config_${locale.value}`)
 
 // Footer 链接配置
 interface FooterLink {
@@ -33,18 +21,6 @@ interface FooterLink {
 // 默认链接配置（根据语言返回）
 function getDefaultLinks(): FooterLink[] {
   return [
-    {
-      id: 'website',
-      icon: 'i-heroicons-globe-alt',
-      title: t('home.footer.website'),
-      url: `https://chatlab.fun${getChatlabSiteLangQuery(locale.value)}`,
-    },
-    {
-      id: 'github',
-      icon: 'i-simple-icons-github',
-      title: 'Github',
-      url: 'https://github.com/hellodigua/ChatLab',
-    },
     {
       id: 'terms',
       icon: 'i-heroicons-document-text',
@@ -62,131 +38,18 @@ function getDefaultLinks(): FooterLink[] {
 
 const footerLinks = ref<FooterLink[]>(getDefaultLinks())
 
-// 社交链接配置（由远程配置 socialData 直接提供）
-interface SocialData {
-  show: boolean
-  name: string
-  url: string
-}
-
-const socialData = ref<SocialData | null>(null)
-
-const socialLink = computed(() => {
-  if (!socialData.value?.show || !socialData.value.url) return null
-  return {
-    title: socialData.value.name,
-    url: socialData.value.url,
-  }
-})
-
-/**
- * 从 localStorage 加载缓存的额外链接
- */
-function loadCachedExtraLinks(): FooterLink[] | null {
-  try {
-    const cached = localStorage.getItem(storageKey.value)
-    if (cached) {
-      const config = JSON.parse(cached)
-      // homeFooterExtraLinks 是额外的链接，会追加到默认链接之后
-      return config.homeFooterExtraLinks || null
-    }
-  } catch (error) {
-    // 缓存损坏时降级为默认链接，避免影响首页渲染。
-    console.warn('[HomeFooter] 读取缓存额外链接失败，将使用默认链接。', error)
-  }
-  return null
-}
-
-/**
- * 从 localStorage 加载缓存的社交配置
- */
-function loadCachedSocialConfig(): SocialData | null {
-  try {
-    const cached = localStorage.getItem(storageKey.value)
-    if (cached) {
-      const config = JSON.parse(cached)
-      return (config.socialData as SocialData) || null
-    }
-  } catch (error) {
-    // 缓存损坏时降级为默认社交配置，保证页面功能可用。
-    console.warn('[HomeFooter] 读取缓存社交配置失败，将使用默认配置。', error)
-  }
-  return null
-}
-
-/**
- * 获取远程配置
- * 注意：此配置包含多个用途的数据，如：
- * - homeFooterExtraLinks: 首页 Footer 额外链接
- * - socialData: 社交链接配置（show, name, url）
- * - aiTips: AI 模型配置提示
- */
-async function fetchConfig(): Promise<void> {
-  // 先加载缓存的额外链接
-  const cachedExtra = loadCachedExtraLinks()
-  if (cachedExtra && cachedExtra.length > 0) {
-    footerLinks.value = [...getDefaultLinks(), ...cachedExtra]
-  }
-
-  // 加载缓存的社交配置
-  const cachedSocialData = loadCachedSocialConfig()
-  if (cachedSocialData) {
-    socialData.value = cachedSocialData
-  }
-
-  try {
-    const result = await window.api.app.fetchRemoteConfig(configUrl.value)
-    if (!result.success || !result.data) return
-    const config = result.data as Record<string, unknown>
-    // 保存整个配置对象（带语言后缀，用于 Footer）
-    localStorage.setItem(storageKey.value, JSON.stringify(config))
-    // 同时存储到不带后缀的 key（用于 AI 组件等其他地方）
-    localStorage.setItem('chatlab_app_config', JSON.stringify(config))
-
-    // 更新 footerLinks（追加额外链接）
-    if (config.homeFooterExtraLinks && Array.isArray(config.homeFooterExtraLinks)) {
-      footerLinks.value = [...getDefaultLinks(), ...(config.homeFooterExtraLinks as FooterLink[])]
-    }
-
-    // 更新社交配置
-    if (config.socialData) {
-      socialData.value = config.socialData as SocialData
-    }
-  } catch (error) {
-    // 远程配置拉取失败时保留当前（默认或缓存）状态，避免打断用户使用。
-    console.warn('[HomeFooter] 拉取远程配置失败，将继续使用本地配置。', error)
-  }
-}
-
 // 处理链接点击
 function handleLinkClick(link: FooterLink) {
   if (link.action === 'changelog') {
     emit('openChangelog')
   } else if (link.action === 'terms') {
     emit('openTerms')
-  } else if (link.url) {
-    window.open(link.url, '_blank')
   }
 }
-
-// 打开社交链接
-function openSocialLink() {
-  if (socialLink.value?.url) {
-    window.open(socialLink.value.url, '_blank')
-  }
-}
-
-// 组件挂载时获取配置
-onMounted(() => {
-  fetchConfig()
-})
 
 // 语言切换时重新获取配置
 watch(locale, () => {
-  // 先重置为默认链接（确保语言正确）
   footerLinks.value = getDefaultLinks()
-  // 然后尝试获取远程配置
-  fetchConfig()
 })
 </script>
 
@@ -205,16 +68,6 @@ watch(locale, () => {
         </button>
       </template>
 
-      <!-- 社交链接 -->
-      <template v-if="socialLink">
-        <span class="mx-2 text-gray-300 dark:text-gray-600">·</span>
-        <button
-          class="text-sm text-gray-500 hover:text-primary transition-colors dark:text-gray-400 dark:hover:text-primary"
-          @click="openSocialLink"
-        >
-          {{ socialLink.title }}
-        </button>
-      </template>
     </div>
   </div>
 </template>

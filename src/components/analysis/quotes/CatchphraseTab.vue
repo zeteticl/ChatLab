@@ -5,10 +5,8 @@ import type { CatchphraseAnalysis } from '@/types/analysis'
 const EChartWordcloud = defineAsyncComponent(() => import('@/components/charts/EChartWordcloud.vue'))
 import type { EChartWordcloudData } from '@/components/charts'
 import { LoadingState, EmptyState, UITabs } from '@/components/UI'
-import { useLayoutStore } from '@/stores/layout'
 
 const { t } = useI18n()
-const layoutStore = useLayoutStore()
 
 interface TimeFilter {
   startTs?: number
@@ -110,9 +108,7 @@ async function loadCatchphraseAnalysis() {
 }
 
 function handleWordClick(word: string) {
-  layoutStore.openChatRecordDrawer({
-    keywords: [word],
-  })
+  void word
 }
 
 watch(topN, (newVal, oldVal) => {

@@ -15,7 +15,7 @@ export const useSettingsStore = defineStore(
   () => {
     const locale = ref<LocaleType>(getLocale())
 
-    const defaultSessionTab = ref<'overview' | 'ai-chat'>('overview')
+    const defaultSessionTab = ref<'overview'>('overview')
 
     const debugMode = ref(false)
 
@@ -40,7 +40,7 @@ export const useSettingsStore = defineStore(
      */
     async function ensureDesensitizeRules() {
       if (aiPreprocessConfig.value.desensitizeRules.length === 0) {
-        aiPreprocessConfig.value.desensitizeRules = await window.aiApi.getDefaultDesensitizeRules(locale.value)
+        aiPreprocessConfig.value.desensitizeRules = []
       }
     }
 
@@ -58,9 +58,8 @@ export const useSettingsStore = defineStore(
 
       window.electron?.ipcRenderer.send('locale:change', newLocale)
 
-      // Vue 响应式 Proxy 无法通过 Electron IPC structured clone，需转为普通对象
-      const plainRules = JSON.parse(JSON.stringify(aiPreprocessConfig.value.desensitizeRules))
-      aiPreprocessConfig.value.desensitizeRules = await window.aiApi.mergeDesensitizeRules(plainRules, newLocale)
+      // Local-only mode: keep local desensitize rules only.
+      aiPreprocessConfig.value.desensitizeRules = [...aiPreprocessConfig.value.desensitizeRules]
     }
 
     /**

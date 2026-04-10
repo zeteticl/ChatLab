@@ -10,10 +10,9 @@ const { debugMode } = storeToRefs(settingsStore)
 
 // 版本信息
 const appVersion = ref(t('common.loading'))
-const isCheckingUpdate = ref(false)
 
 // 匿名统计开关
-const analyticsEnabled = ref(true)
+const analyticsEnabled = ref(false)
 
 // 获取应用版本
 async function loadAppVersion() {
@@ -34,24 +33,15 @@ async function loadAnalyticsEnabled() {
   }
 }
 
-// 切换统计开关
+// 本地模式下统计功能固定关闭，仅保持只读展示。
 async function toggleAnalytics(enabled: boolean) {
+  void enabled
   try {
-    await window.api.app.setAnalyticsEnabled(enabled)
-    analyticsEnabled.value = enabled
+    await window.api.app.setAnalyticsEnabled(false)
+    analyticsEnabled.value = false
   } catch (error) {
     console.error('设置统计开关失败:', error)
   }
-}
-
-// 检查更新
-function checkUpdate() {
-  isCheckingUpdate.value = true
-  window.api.app.checkUpdate()
-  // 3 秒后恢复按钮状态（实际检查结果由主进程 dialog 显示）
-  setTimeout(() => {
-    isCheckingUpdate.value = false
-  }, 3000)
 }
 
 // 组件挂载时加载数据
@@ -83,10 +73,7 @@ onMounted(() => {
               <p class="mt-1 text-xs text-gray-400">{{ t('settings.about.version') }} {{ appVersion }}</p>
             </div>
           </div>
-          <UButton :disabled="isCheckingUpdate" color="primary" variant="soft" size="sm" @click="checkUpdate">
-            <UIcon name="i-heroicons-arrow-path" class="mr-1 h-4 w-4" :class="{ 'animate-spin': isCheckingUpdate }" />
-            {{ isCheckingUpdate ? t('settings.about.checking') : t('settings.about.checkUpdate') }}
-          </UButton>
+          <UBadge color="neutral" variant="soft" size="md">Local-only</UBadge>
         </div>
       </div>
     </div>
@@ -105,7 +92,7 @@ onMounted(() => {
               {{ t('settings.about.privacy.analyticsDesc') }}
             </p>
           </div>
-          <USwitch :model-value="analyticsEnabled" @update:model-value="toggleAnalytics" />
+          <USwitch :model-value="analyticsEnabled" :disabled="true" @update:model-value="toggleAnalytics" />
         </div>
       </div>
     </div>

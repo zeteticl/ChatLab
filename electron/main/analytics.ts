@@ -4,12 +4,11 @@
  */
 
 import { app, ipcMain } from 'electron'
-import { initialize, trackEvent } from '@aptabase/electron/main'
 import * as fs from 'fs'
 import * as path from 'path'
 
 // AppKey
-const ANALYTICS_APP_KEY = process.env.APTABASE_APP_KEY
+const ANALYTICS_APP_KEY = ''
 
 // 分析数据存储路径
 function getAnalyticsPath(): string {
@@ -27,7 +26,7 @@ interface AnalyticsData {
 const defaultAnalyticsData: AnalyticsData = {
   lastReportDate: null,
   firstReportDate: null,
-  enabled: true, // 默认启用
+  enabled: false, // local-only mode: disabled by default
 }
 
 // 读取分析数据
@@ -65,16 +64,7 @@ function getTodayString(): string {
  * 必须在 app.whenReady() 之前调用
  */
 export function initAnalytics(): void {
-  if (!ANALYTICS_APP_KEY) {
-    return
-  }
-
-  try {
-    initialize(ANALYTICS_APP_KEY)
-    console.log('[Analytics] Aptabase initialized')
-  } catch (error) {
-    console.error('[Analytics] Failed to initialize Aptabase:', error)
-  }
+  // Local-only mode: analytics is fully disabled.
 }
 
 /**
@@ -83,13 +73,14 @@ export function initAnalytics(): void {
 export function registerAnalyticsHandlers(): void {
   // 获取统计启用状态
   ipcMain.handle('analytics:getEnabled', () => {
-    return loadAnalyticsData().enabled
+    return false
   })
 
   // 设置统计启用状态
   ipcMain.handle('analytics:setEnabled', (_, enabled: boolean) => {
     const data = loadAnalyticsData()
-    data.enabled = enabled
+    // Local-only mode: persist false regardless of requested value.
+    data.enabled = false
     saveAnalyticsData(data)
     return { success: true }
   })
@@ -99,60 +90,14 @@ export function registerAnalyticsHandlers(): void {
  * 上报每日活跃事件
  */
 export function trackDailyActive(): void {
-  if (!ANALYTICS_APP_KEY) {
-    return
-  }
-
-  try {
-    const data = loadAnalyticsData()
-
-    // 检查是否启用统计
-    if (!data.enabled) {
-      return
-    }
-
-    const today = getTodayString()
-    const isNew = data.firstReportDate === null
-
-    // 新用户记录首次使用日期
-    if (isNew) {
-      data.firstReportDate = today
-    }
-
-    // 检查今天是否已经上报过
-    if (data.lastReportDate === today) {
-      if (isNew) {
-        saveAnalyticsData(data)
-      }
-      return
-    }
-
-    // 上报每日活跃事件
-    trackEvent(isNew ? 'app_active_new' : 'app_active', { locale: app.getLocale() })
-
-    data.lastReportDate = today
-    saveAnalyticsData(data)
-  } catch (error) {
-    console.error('[Analytics] Failed to report daily active:', error)
-  }
+  // Local-only mode: analytics is fully disabled.
 }
 
 /**
  * 事件上报
  */
 export function trackAppEvent(eventName: string, properties?: Record<string, string | number>): void {
-  if (!ANALYTICS_APP_KEY) {
-    return
-  }
-
-  // 检查是否启用统计
-  if (!loadAnalyticsData().enabled) {
-    return
-  }
-
-  try {
-    trackEvent(eventName, properties)
-  } catch (error) {
-    console.error(`[Analytics] Failed to report event ${eventName}:`, error)
-  }
+  void eventName
+  void properties
+  // Local-only mode: analytics is fully disabled.
 }

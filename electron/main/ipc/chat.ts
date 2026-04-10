@@ -3,7 +3,6 @@
  */
 
 import { ipcMain, app, dialog } from 'electron'
-import { getConversationCountsBySession } from '../ai/conversations'
 import * as databaseCore from '../database/core'
 import * as worker from '../worker/workerManager'
 import * as parser from '../parser'
@@ -261,14 +260,8 @@ export function registerChatHandlers(ctx: IpcContext): void {
     try {
       const sessions = await worker.getAllSessions()
 
-      // 填充 AI 对话计数（AI 数据库在主进程管理）
-      try {
-        const aiCounts = getConversationCountsBySession()
-        for (const session of sessions) {
-          session.aiConversationCount = aiCounts.get(session.id) || 0
-        }
-      } catch {
-        // AI 数据库未初始化时忽略
+      for (const session of sessions) {
+        session.aiConversationCount = 0
       }
 
       return sessions
@@ -839,20 +832,11 @@ export function registerChatHandlers(ctx: IpcContext): void {
         locale,
         forceRegenerate,
       })
-      try {
-        const { generateSessionSummary } = await import('../ai/summary')
-        const result = await generateSessionSummary(
-          dbSessionId,
-          chatSessionId,
-          locale || 'zh-CN',
-          forceRegenerate || false
-        )
-        console.log('[IPC] session:generateSummary result:', result)
-        return result
-      } catch (error) {
-        console.error('[IPC] Failed to generate session summary:', error)
-        return { success: false, error: String(error) }
-      }
+      void dbSessionId
+      void chatSessionId
+      void locale
+      void forceRegenerate
+      return { success: false, error: 'Disabled in local-only mode' }
     }
   )
 
@@ -862,13 +846,9 @@ export function registerChatHandlers(ctx: IpcContext): void {
   ipcMain.handle(
     'session:generateSummaries',
     async (_, dbSessionId: string, chatSessionIds: number[], locale?: string) => {
-      try {
-        const { generateSessionSummaries } = await import('../ai/summary')
-        return await generateSessionSummaries(dbSessionId, chatSessionIds, locale || 'zh-CN')
-      } catch (error) {
-        console.error('Failed to batch generate session summaries:', error)
-        return { success: 0, failed: chatSessionIds.length, skipped: 0 }
-      }
+      void dbSessionId
+      void locale
+      return { success: 0, failed: chatSessionIds.length, skipped: 0 }
     }
   )
 
@@ -876,19 +856,12 @@ export function registerChatHandlers(ctx: IpcContext): void {
    * 批量检查会话是否可以生成摘要
    */
   ipcMain.handle('session:checkCanGenerateSummary', async (_, dbSessionId: string, chatSessionIds: number[]) => {
-    try {
-      const { checkSessionsCanGenerateSummary } = await import('../ai/summary')
-      const results = checkSessionsCanGenerateSummary(dbSessionId, chatSessionIds)
-      // 将 Map 转换为普通对象以便 IPC 传输
-      const obj: Record<number, { canGenerate: boolean; reason?: string }> = {}
-      for (const [id, result] of results) {
-        obj[id] = result
-      }
-      return obj
-    } catch (error) {
-      console.error('Failed to batch check session summaries:', error)
-      return {}
+    void dbSessionId
+    const obj: Record<number, { canGenerate: boolean; reason?: string }> = {}
+    for (const id of chatSessionIds) {
+      obj[id] = { canGenerate: false, reason: 'Disabled in local-only mode' }
     }
+    return obj
   })
 
   /**

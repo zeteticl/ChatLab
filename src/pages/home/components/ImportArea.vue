@@ -6,7 +6,6 @@ import { storeToRefs } from 'pinia'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { getChatlabSiteLocalePath } from '@/utils/chatlabSiteLocale'
 import { useSessionStore, type BatchFileInfo, type MergeFileInfo } from '@/stores/session'
 
 const { t } = useI18n()
@@ -330,14 +329,6 @@ async function handleGoToSession(sessionId: string) {
   sessionStore.clearBatchImportResult()
   await navigateToSession(sessionId)
 }
-
-// 教程链接：根据语言动态生成
-const tutorialUrl = computed(() => {
-  const { locale } = useI18n()
-  const localePath = getChatlabSiteLocalePath(locale.value)
-  const langPath = localePath ? `/${localePath}` : ''
-  return `https://chatlab.fun${langPath}/usage/how-to-export.html?utm_source=app`
-})
 
 // 打开最新的导入日志文件
 async function openLatestImportLog() {
@@ -745,10 +736,6 @@ const getMergeFileProgressText = (file: MergeFileInfo) =>
       </div>
       <UButton v-if="hasImportLog" size="xs" @click="openLatestImportLog">{{ t('home.import.viewLog') }}</UButton>
     </div>
-
-    <UButton :to="tutorialUrl" target="_blank" trailing-icon="i-heroicons-chevron-right-20-solid">
-      {{ t('home.import.tutorial') }}
-    </UButton>
 
     <!-- 聊天选择器（多聊天格式通用） -->
     <ChatSelector v-model:open="showChatSelector" :file-path="chatSelectorFilePath" @select="handleChatSelect" />

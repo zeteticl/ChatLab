@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent } from 'vue'
+import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import CaptureButton from '@/components/common/CaptureButton.vue'
 import TimeSelect from '@/components/common/TimeSelect.vue'
-import AITab from '@/components/analysis/AITab.vue'
-import { ChatExplorer } from '@/components/AIChat'
 import OverviewTab from './components/OverviewTab.vue'
 import ViewTab from './components/ViewTab.vue'
 import QuotesTab from './components/QuotesTab.vue'
@@ -14,10 +12,8 @@ import MemberManagementPanel from './components/MemberTab.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import SessionIndexModal from '@/components/analysis/SessionIndexModal.vue'
 import IncrementalImportModal from '@/components/analysis/IncrementalImportModal.vue'
-const MessageExportModal = defineAsyncComponent(() => import('@/components/MessageExport/MessageExportModal.vue'))
 import LoadingState from '@/components/UI/LoadingState.vue'
 import { useSessionStore } from '@/stores/session'
-import { useLayoutStore } from '@/stores/layout'
 import { useSettingsStore } from '@/stores/settings'
 import { useSessionAnalysisPageBase, useSessionHeaderDescription } from '@/composables'
 
@@ -26,7 +22,6 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const sessionStore = useSessionStore()
-const layoutStore = useLayoutStore()
 const settingsStore = useSettingsStore()
 const { currentSessionId } = storeToRefs(sessionStore)
 
@@ -36,24 +31,14 @@ const showSessionIndexModal = ref(false)
 // 增量导入弹窗状态
 const showIncrementalImportModal = ref(false)
 
-// 导出聊天记录弹窗状态
-const showMessageExportModal = ref(false)
-
 // 成员管理弹窗状态
 const showMemberManagementModal = ref(false)
 
-// 打开聊天记录查看器
-function openChatRecordViewer() {
-  layoutStore.openChatRecordDrawer({})
-}
-
-// Tab 配置 - 私聊包含总览、视图、语录、AI 对话和实验室
+// Tab 配置 - 私聊仅保留本地分析功能
 const tabs = [
   { id: 'overview', labelKey: 'analysis.tabs.overview', icon: 'i-heroicons-chart-pie' },
   { id: 'view', labelKey: 'analysis.tabs.view', icon: 'i-heroicons-presentation-chart-bar' },
   { id: 'quotes', labelKey: 'analysis.tabs.quotes', icon: 'i-heroicons-chat-bubble-left-right' },
-  { id: 'ai-chat', labelKey: 'analysis.tabs.aiChat', icon: 'i-heroicons-chat-bubble-left-ellipsis' },
-  { id: 'lab', labelKey: 'analysis.tabs.lab', icon: 'i-heroicons-beaker' },
 ]
 
 const {
@@ -138,15 +123,6 @@ const otherMemberAvatar = computed(() => {
         icon-class="bg-pink-600 text-white dark:bg-pink-500 dark:text-white"
       >
         <template #actions>
-          <UButton
-            color="primary"
-            variant="soft"
-            size="sm"
-            icon="i-heroicons-chat-bubble-bottom-center-text"
-            @click="openChatRecordViewer"
-          >
-            {{ t('analysis.tooltip.chatViewer') }}
-          </UButton>
           <CaptureButton />
         </template>
         <!-- Tabs -->
@@ -167,11 +143,10 @@ const otherMemberAvatar = computed(() => {
               <span class="whitespace-nowrap">{{ t(tab.labelKey) }}</span>
             </button>
           </div>
-          <!-- AI 对话和实验室都不使用这里的时间范围筛选，因此在这些一级 Tab 下隐藏。 -->
           <TimeSelect
             v-model="timeRangeValue"
             :session-id="currentSessionId ?? undefined"
-            :visible="activeTab !== 'ai-chat' && activeTab !== 'lab'"
+            :visible="true"
             :initial-state="initialTimeState"
             @update:full-range="fullTimeRange = $event"
           />
@@ -201,7 +176,6 @@ const otherMemberAvatar = computed(() => {
               @open-session-index="showSessionIndexModal = true"
               @open-incremental-import="showIncrementalImportModal = true"
               @open-member-management="showMemberManagementModal = true"
-              @open-message-export="showMessageExportModal = true"
             />
             <ViewTab
               v-else-if="activeTab === 'view'"
@@ -214,21 +188,6 @@ const otherMemberAvatar = computed(() => {
               :key="'quotes-' + currentSessionId"
               :session-id="currentSessionId!"
               :time-filter="timeFilter"
-            />
-            <ChatExplorer
-              v-else-if="activeTab === 'ai-chat'"
-              :key="'ai-chat-' + currentSessionId"
-              :session-id="currentSessionId!"
-              :session-name="session.name"
-              chat-type="private"
-            />
-            <AITab
-              v-else-if="activeTab === 'lab'"
-              :key="'lab-' + currentSessionId"
-              :session-id="currentSessionId!"
-              :session-name="session.name"
-              chat-type="private"
-              mode="sql-only"
             />
           </Transition>
         </div>
@@ -251,9 +210,6 @@ const otherMemberAvatar = computed(() => {
       :session-name="session.name"
       @imported="loadAnalysisData"
     />
-
-    <!-- 导出聊天记录弹窗 -->
-    <MessageExportModal v-if="currentSessionId" v-model="showMessageExportModal" />
 
     <!-- 成员管理弹窗 -->
     <UModal v-if="currentSessionId" v-model:open="showMemberManagementModal" :ui="{ content: 'max-w-6xl h-[85vh]' }">

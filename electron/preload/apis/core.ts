@@ -7,28 +7,13 @@ import { ipcRenderer } from 'electron'
 export const api = {
   send: (channel: string, data?: unknown) => {
     // whitelist channels
-    const validChannels = [
-      'show-message',
-      'check-update',
-      'simulate-update',
-      'get-gpu-acceleration',
-      'set-gpu-acceleration',
-      'save-gpu-acceleration',
-      'window-close', // 用户协议拒绝时退出应用
-    ]
+    const validChannels = ['show-message', 'window-close'] // 用户协议拒绝时退出应用
     if (validChannels.includes(channel)) {
       ipcRenderer.send(channel, data)
     }
   },
   receive: (channel: string, func: (...args: unknown[]) => void) => {
-    const validChannels = [
-      'show-message',
-      'chat:importProgress',
-      'merge:parseProgress',
-      'llm:streamChunk',
-      'agent:streamChunk',
-      'agent:complete',
-    ]
+    const validChannels = ['show-message', 'chat:importProgress', 'merge:parseProgress']
     if (validChannels.includes(channel)) {
       // Deliberately strip event as it includes `sender`
       ipcRenderer.on(channel, (_event, ...args) => func(...args))
@@ -67,34 +52,17 @@ export const extendedApi = {
       return ipcRenderer.invoke('app:getVersion')
     },
     /**
-     * 检查更新
-     */
-    checkUpdate: (): void => {
-      ipcRenderer.send('check-update')
-    },
-    /**
-     * 模拟更新弹窗（仅开发模式）
-     */
-    simulateUpdate: (): void => {
-      ipcRenderer.send('simulate-update')
-    },
-    /**
-     * 获取远程配置（通过主进程请求，绕过 CORS）
-     */
-    fetchRemoteConfig: (url: string): Promise<{ success: boolean; data?: unknown; error?: string }> => {
-      return ipcRenderer.invoke('app:fetchRemoteConfig', url)
-    },
-    /**
      * 获取匿名统计开关状态
      */
     getAnalyticsEnabled: (): Promise<boolean> => {
-      return ipcRenderer.invoke('analytics:getEnabled')
+      return Promise.resolve(false)
     },
     /**
      * 设置匿名统计开关状态
      */
     setAnalyticsEnabled: (enabled: boolean): Promise<{ success: boolean }> => {
-      return ipcRenderer.invoke('analytics:setEnabled', enabled)
+      void enabled
+      return Promise.resolve({ success: true })
     },
     /**
      * 重启应用

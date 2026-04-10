@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getChatlabSiteLocalePath } from '@/utils/chatlabSiteLocale'
 import { storeToRefs } from 'pinia'
 import { useSettingsStore } from '@/stores/settings'
 import { sanitizeSummary } from '@/utils/sanitizeSummary'
 import { getChangeTypeConfig } from './changelogTypeConfig'
+import changelogsEn from '../../../../docs/changelogs_en.json'
+import changelogsCn from '../../../../docs/changelogs_cn.json'
+import changelogsTw from '../../../../docs/changelogs_tw.json'
+import changelogsJa from '../../../../docs/changelogs_ja.json'
 
 const { t } = useI18n()
 const settingsStore = useSettingsStore()
@@ -84,25 +87,22 @@ interface ChangelogItem {
 // Changelog 数据
 const changelogs = ref<ChangelogItem[]>([])
 
-function getChangelogUrl(lang: string) {
-  const localePath = getChatlabSiteLocalePath(lang)
-  const langPath = localePath ? `/${localePath}` : ''
-  return `https://chatlab.fun${langPath}/changelogs.json`
+function getLocalChangelogs(lang: string): ChangelogItem[] {
+  if (lang === 'zh-CN') return changelogsCn as ChangelogItem[]
+  if (lang === 'zh-TW') return changelogsTw as ChangelogItem[]
+  if (lang === 'ja-JP') return changelogsJa as ChangelogItem[]
+  return changelogsEn as ChangelogItem[]
 }
 
-// 从服务端获取 changelog 数据
+// 从本地资源加载 changelog 数据
 async function fetchChangelogs() {
   isLoading.value = true
   loadError.value = null
 
   try {
-    const result = await window.api.app.fetchRemoteConfig(getChangelogUrl(locale.value))
-    if (!result.success || !result.data) {
-      throw new Error(result.error || 'Failed to fetch')
-    }
-    changelogs.value = result.data as ChangelogItem[]
+    changelogs.value = getLocalChangelogs(locale.value)
   } catch (error) {
-    console.error('Failed to fetch changelogs:', error)
+    console.error('Failed to load local changelogs:', error)
     loadError.value = t('home.changelog.loadError')
   } finally {
     isLoading.value = false
@@ -176,11 +176,9 @@ async function checkNewVersion() {
       return
     }
 
-    // 4. readVersion 为空或不等于 currentVersion，需要请求远程 changelog 数据
-    const result = await window.api.app.fetchRemoteConfig(getChangelogUrl(locale.value))
-    if (!result.success || !result.data) return
-
-    const data = result.data as ChangelogItem[]
+    // 4. readVersion 为空或不等于 currentVersion，读取本地 changelog 数据
+    const data = getLocalChangelogs(locale.value)
+    if (data.length === 0) return
     const latestChangelogVersion = normalizeVersion(data[0]?.version)
     if (!latestChangelogVersion) return
 

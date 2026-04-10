@@ -1,10 +1,7 @@
-import { app, shell, BrowserWindow, protocol, nativeTheme } from 'electron'
+import { app, BrowserWindow, protocol, nativeTheme } from 'electron'
 import { join } from 'path'
 import { optimizer, is, platform } from '@electron-toolkit/utils'
-import { checkUpdate } from './update'
 import mainIpcMain, { cleanup } from './ipcMain'
-import { initAnalytics, trackDailyActive } from './analytics'
-import { initProxy } from './network/proxy'
 import { needsLegacyMigration, migrateFromLegacyDir, ensureAppDirs, cleanupPendingDeleteDir } from './paths'
 import { migrateAllDatabases, checkMigrationNeeded } from './database/core'
 import { initLocale } from './i18n'
@@ -71,8 +68,6 @@ class MainProcess {
 
   // 初始化程序
   async init() {
-    initAnalytics()
-
     // E2E 测试模式：跳过遗留数据迁移
     // 遗留迁移会删除 Documents/ChatLab，在本地测试时可能破坏用户数据
     if (!this.isTestMode) {
@@ -91,8 +86,6 @@ class MainProcess {
 
     // 执行数据库 schema 迁移（确保所有数据库在 Worker 查询前已是最新 schema）
     this.migrateDatabasesIfNeeded()
-
-    initProxy() // 初始化代理配置
 
     // 暂不注册自定义协议，避免触发系统 URL 协议关联提示
 
@@ -204,7 +197,8 @@ class MainProcess {
     this.mainWindowEvents()
 
     this.mainWindow.webContents.setWindowOpenHandler((details) => {
-      shell.openExternal(details.url)
+      // Local-only mode: block all external URL opening.
+      console.warn('[Main] Blocked external URL open request:', details.url)
       return { action: 'deny' }
     })
 
@@ -224,16 +218,10 @@ class MainProcess {
       // 设置Windows应用程序用户模型id
       if (process.platform === 'win32') app.setAppUserModelId(app.getName())
 
-      // 记录日活（用于统计操作系统版本、客户端版本，便于更好的适配客户端）
-      trackDailyActive()
-
       // 创建主窗口
       console.log('[Main] Creating window...')
       await this.createWindow()
       console.log('[Main] Window created')
-
-      // 检查更新逻辑
-      checkUpdate(this.mainWindow)
 
       // 引入主进程ipcMain
       if (this.mainWindow) {

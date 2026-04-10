@@ -3,18 +3,14 @@ import { ref, watch, onMounted, computed, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/layout/PageHeader.vue'
-import AISettingsTab from './components/AISettingsTab.vue'
 import BasicSettingsTab from './components/BasicSettingsTab.vue'
 import BatchManageTab from './components/BatchManageTab.vue'
 import StorageTab from './components/StorageTab.vue'
 import AboutTab from './components/AboutTab.vue'
-import ApiSettingsTab from './components/ApiSettingsTab.vue'
-import { usePromptStore } from '@/stores/prompt'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const promptStore = usePromptStore()
 
 interface ScrollableTab {
   scrollToSection?: (sectionId: string) => void
@@ -23,10 +19,8 @@ interface ScrollableTab {
 
 const tabs = computed(() => [
   { id: 'settings', label: t('settings.tabs.basic'), icon: 'i-heroicons-cog-6-tooth' },
-  { id: 'ai', label: t('settings.tabs.ai'), icon: 'i-heroicons-sparkles' },
   { id: 'data', label: t('settings.tabs.dataManage'), icon: 'i-heroicons-rectangle-stack' },
   { id: 'storage', label: t('settings.tabs.storage'), icon: 'i-heroicons-folder-open' },
-  { id: 'api', label: t('settings.tabs.api'), icon: 'i-heroicons-server-stack' },
   { id: 'about', label: t('settings.tabs.about'), icon: 'i-heroicons-information-circle' },
 ])
 
@@ -36,10 +30,6 @@ const tabRefs = ref<Record<string, ScrollableTab | null>>({})
 
 function setTabRef(tabId: string, el: unknown) {
   tabRefs.value[tabId] = el as ScrollableTab | null
-}
-
-function handleAIConfigChanged() {
-  promptStore.notifyAIConfigChanged()
 }
 
 function switchTab(tabId: string) {
@@ -113,15 +103,8 @@ onMounted(async () => {
       <div class="h-full p-6">
         <Transition name="tab-slide" mode="out-in">
           <BasicSettingsTab v-if="activeTab === 'settings'" key="settings" />
-          <AISettingsTab
-            v-else-if="activeTab === 'ai'"
-            key="ai"
-            :ref="(el) => setTabRef('ai', el)"
-            @config-changed="handleAIConfigChanged"
-          />
           <BatchManageTab v-else-if="activeTab === 'data'" key="data" />
           <StorageTab v-else-if="activeTab === 'storage'" key="storage" :ref="(el) => setTabRef('storage', el)" />
-          <ApiSettingsTab v-else-if="activeTab === 'api'" key="api" />
           <AboutTab v-else-if="activeTab === 'about'" key="about" />
         </Transition>
       </div>

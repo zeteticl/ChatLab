@@ -44,14 +44,6 @@ export interface PosTagInfo {
   meaningful: boolean
 }
 
-// Network API 类型
-export type ProxyMode = 'off' | 'system' | 'manual'
-
-export interface ProxyConfig {
-  mode: ProxyMode // 代理模式：关闭、跟随系统、手动配置
-  url: string // 仅 manual 模式使用
-}
-
 // Cache API 类型
 export interface CacheDirectoryInfo {
   id: string
@@ -113,31 +105,6 @@ export const nlpApi = {
    */
   getPosTags: (): Promise<PosTagInfo[]> => {
     return ipcRenderer.invoke('nlp:getPosTags')
-  },
-}
-
-// ==================== Network API ====================
-
-export const networkApi = {
-  /**
-   * 获取代理配置
-   */
-  getProxyConfig: (): Promise<ProxyConfig> => {
-    return ipcRenderer.invoke('network:getProxyConfig')
-  },
-
-  /**
-   * 保存代理配置
-   */
-  saveProxyConfig: (config: ProxyConfig): Promise<{ success: boolean; error?: string }> => {
-    return ipcRenderer.invoke('network:saveProxyConfig', config)
-  },
-
-  /**
-   * 测试代理连接
-   */
-  testProxyConnection: (proxyUrl: string): Promise<{ success: boolean; error?: string }> => {
-    return ipcRenderer.invoke('network:testProxyConnection', proxyUrl)
   },
 }
 

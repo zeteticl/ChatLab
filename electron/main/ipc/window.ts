@@ -5,7 +5,6 @@
 import { ipcMain, app, dialog, clipboard, shell, nativeTheme } from 'electron'
 import * as fs from 'fs/promises'
 import type { IpcContext } from './types'
-import { simulateUpdateDialog, manualCheckForUpdates } from '../update'
 import { t } from '../i18n'
 
 type AppWithQuitFlag = typeof app & { isQuiting?: boolean }
@@ -85,45 +84,6 @@ export function registerWindowHandlers(ctx: IpcContext): void {
   ipcMain.handle('app:relaunch', () => {
     app.relaunch()
     app.quit()
-  })
-
-  // 获取远程配置（支持 JSON 和纯文本/Markdown）
-  ipcMain.handle('app:fetchRemoteConfig', async (_, url: string) => {
-    try {
-      const response = await fetch(url)
-      const contentType = response.headers.get('content-type') || ''
-
-      if (!response.ok) {
-        return { success: false, error: `HTTP ${response.status}: ${response.statusText}` }
-      }
-
-      // 根据 Content-Type 或 URL 后缀决定解析方式
-      const isJson = contentType.includes('application/json') || url.endsWith('.json')
-
-      if (isJson) {
-        const data = await response.json()
-        return { success: true, data }
-      } else {
-        // 纯文本/Markdown 等其他格式
-        const data = await response.text()
-        return { success: true, data }
-      }
-    } catch (error) {
-      return { success: false, error: String(error) }
-    }
-  })
-
-  // ==================== 更新检查 ====================
-  ipcMain.on('check-update', () => {
-    // 手动检查更新（即使是预发布版本也会提示）
-    manualCheckForUpdates()
-  })
-
-  // 模拟更新弹窗（仅开发模式使用）
-  ipcMain.on('simulate-update', () => {
-    if (!app.isPackaged) {
-      simulateUpdateDialog(win)
-    }
   })
 
   // ==================== 通用工具 ====================

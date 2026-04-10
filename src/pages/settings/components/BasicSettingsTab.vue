@@ -6,7 +6,6 @@ import { useLayoutStore } from '@/stores/layout'
 import { useSettingsStore } from '@/stores/settings'
 import { useColorMode } from '@vueuse/core'
 import { availableLocales, type LocaleType } from '@/i18n'
-import NetworkSettingsSection from './NetworkSettingsSection.vue'
 import UITabs from '@/components/UI/Tabs.vue'
 
 const { t } = useI18n()
@@ -47,7 +46,6 @@ const currentLocale = computed({
 // Default session tab options
 const defaultTabOptions = computed(() => [
   { label: t('settings.basic.defaultTab.overview'), value: 'overview' },
-  { label: t('settings.basic.defaultTab.aiChat'), value: 'ai-chat' },
 ])
 
 // Sync theme with main process
@@ -143,7 +141,5 @@ watch(
       </div>
     </div>
 
-    <!-- 网络设置 -->
-    <NetworkSettingsSection />
   </div>
 </template>

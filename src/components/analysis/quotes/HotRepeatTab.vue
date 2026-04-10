@@ -6,7 +6,6 @@ import { queryRepeatAnalysis } from '@openchatlab/chart-ranking/queries'
 import { ListPro } from '@/components/charts'
 import { LoadingState, EmptyState, SectionCard } from '@/components/UI'
 import { formatDate, getRankBadgeClass } from '@/utils'
-import { useLayoutStore } from '@/stores/layout'
 
 const { t } = useI18n()
 
@@ -19,8 +18,6 @@ const props = defineProps<{
   sessionId: string
   timeFilter?: TimeFilter
 }>()
-
-const layoutStore = useLayoutStore()
 
 // ==================== 最火复读内容 ====================
 const repeatAnalysis = ref<RepeatAnalysis | null>(null)
@@ -47,10 +44,7 @@ function truncateContent(content: string, maxLength = 30): string {
  * 查看复读内容的聊天记录上下文
  */
 function viewRepeatContext(item: { content: string; firstMessageId: number }) {
-  layoutStore.openChatRecordDrawer({
-    scrollToMessageId: item.firstMessageId,
-    highlightKeywords: [item.content],
-  })
+  void item
 }
 
 // 监听 sessionId 和 timeFilter 变化

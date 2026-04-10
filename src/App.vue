@@ -6,19 +6,15 @@ import { useI18n } from 'vue-i18n'
 import TitleBar from '@/components/common/TitleBar.vue'
 import Sidebar from '@/components/common/Sidebar.vue'
 import ScreenCaptureModal from '@/components/common/ScreenCaptureModal.vue'
-import { ChatRecordDrawer } from '@/components/common/ChatRecord'
-import GlobalTaskBar from '@/components/AIChat/GlobalTaskBar.vue'
 import { useSessionStore } from '@/stores/session'
 import { useLayoutStore } from '@/stores/layout'
 import { useSettingsStore } from '@/stores/settings'
-import { useLLMStore } from '@/stores/llm'
 
 const { t } = useI18n()
 
 const sessionStore = useSessionStore()
 const layoutStore = useLayoutStore()
 const settingsStore = useSettingsStore()
-const llmStore = useLLMStore()
 const { isInitialized } = storeToRefs(sessionStore)
 const route = useRoute()
 
@@ -44,8 +40,6 @@ onMounted(async () => {
 
   // 初始化语言设置（同步 i18n 和 dayjs，异步加载脱敏规则）
   await settingsStore.initLocale()
-  // 初始化 LLM 配置（预加载，避免首次使用时延迟）
-  llmStore.init()
   // 从数据库加载会话列表
   await sessionStore.loadSessions()
 })
@@ -81,10 +75,6 @@ onMounted(async () => {
       :image-data="layoutStore.screenCaptureImage"
       @update:open="(v) => (v ? null : layoutStore.closeScreenCaptureModal())"
     />
-    <!-- 全局聊天记录查看器 -->
-    <ChatRecordDrawer />
-    <!-- 全局 AI 后台任务条：允许用户离开当前页面后仍然快速返回进行中的对话。 -->
-    <GlobalTaskBar />
   </UApp>
 </template>
 

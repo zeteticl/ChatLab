@@ -48,10 +48,6 @@ const features = computed(() => [
     title: t('home.features.analysis.title'),
     color: 'text-pink-500',
   },
-  {
-    title: t('home.features.ai.title'),
-    color: 'text-pink-500',
-  },
 ])
 </script>
 

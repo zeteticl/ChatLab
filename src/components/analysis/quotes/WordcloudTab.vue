@@ -6,11 +6,9 @@ import type { EChartWordcloudData } from '@/components/charts'
 import { LoadingState, EmptyState, UITabs } from '@/components/UI'
 import UserSelect from '@/components/common/UserSelect.vue'
 import { useSettingsStore } from '@/stores/settings'
-import { useLayoutStore } from '@/stores/layout'
 
 const { t } = useI18n()
 const settingsStore = useSettingsStore()
-const layoutStore = useLayoutStore()
 
 interface TimeFilter {
   startTs?: number
@@ -200,9 +198,7 @@ watch(locale, () => {
 
 // 点击词语，打开聊天记录查看器
 function handleWordClick(word: string) {
-  layoutStore.openChatRecordDrawer({
-    keywords: [word],
-  })
+  void word
 }
 
 // 初始化
