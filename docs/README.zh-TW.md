@@ -28,6 +28,8 @@ ChatLab 是一款專注於社交記錄分析的本機應用。結合 AI Agent �
 - [匯出聊天記錄指南](https://chatlab.fun/cn/usage/how-to-export.html)
 - [標準化格式規範](https://chatlab.fun/cn/standard/chatlab-format.html)
 - [疑難排解指南](https://chatlab.fun/cn/usage/troubleshooting.html)
+- [Repo 結構說明](./repo-structure.zh-TW.md)
+- [個人資料安全性檢查報告](./security-personal-data-report.zh-TW.md)
 
 ## 預覽畫面
 
