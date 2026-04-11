@@ -106,6 +106,8 @@ const CACHEABLE_QUERIES = new Set([
 
 function buildAnalysisCacheKey(type: string, payload: any): string {
   const parts = [ANALYSIS_CACHE_PREFIX + type]
+  // Bump algorithm version to invalidate stale cached catchphrase results.
+  if (type === 'getCatchphraseAnalysis') parts.push('v4')
   // 标准 filter 对象（大多数分析查询）
   const filter = payload.filter || payload.timeFilter
   if (filter) {

@@ -94,6 +94,15 @@ function truncateContent(content: string, maxLength = 20): string {
   return content.slice(0, maxLength) + '...'
 }
 
+function formatPhraseTooltip(phrase: { content: string; count: number; mergedVariants?: Array<{ content: string; count: number }> }) {
+  const variants = phrase.mergedVariants
+  if (!variants || variants.length <= 1) {
+    return phrase.content
+  }
+
+  return variants.map((item) => `${item.content} (${item.count})`).join('\n')
+}
+
 async function loadCatchphraseAnalysis() {
   if (!props.sessionId) return
   isLoading.value = true
@@ -154,7 +163,7 @@ watch(
               :key="index"
               class="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 transition-opacity hover:opacity-75"
               :class="getRankStyle(index).bg"
-              :title="phrase.content"
+              :title="formatPhraseTooltip(phrase)"
               @click="handleWordClick(phrase.content)"
             >
               <span

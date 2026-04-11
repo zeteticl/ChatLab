@@ -246,6 +246,10 @@ export interface MemberCatchphrase {
   catchphrases: Array<{
     content: string
     count: number
+    mergedVariants?: Array<{
+      content: string
+      count: number
+    }>
   }>
 }
 
